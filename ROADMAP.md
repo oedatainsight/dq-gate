@@ -4,7 +4,7 @@ Each item is one kind of check (or one piece of supporting machinery) with
 tests that run it on synthetic tables where the bad rows are known.
 
 - [x] Synthetic orders table with planted faults and a record of which rows hold them
-- [ ] Schema check: missing and unexpected columns, types, nulls, and a readable report
+- [x] Schema check: missing and unexpected columns, types, nulls, and a readable report
 - [ ] Key check: duplicate and null keys, single-column and composite
 - [ ] Value rules: ranges, allowed values, text patterns
 - [ ] Row rules across columns (amount equals quantity times unit price)
