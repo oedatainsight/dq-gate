@@ -20,6 +20,49 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
+## Schema check
+
+```python
+from dq_gate import Column, Schema, check_schema, simulate_orders
+
+schema = Schema(
+    [
+        Column("order_id", "integer"),
+        Column("customer_id", "integer"),
+        Column("order_date", "datetime"),
+        Column("quantity", "integer"),
+        Column("unit_price", "number"),
+        Column("currency", "string"),
+        Column("amount", "number"),
+        Column("coupon", "string", nullable=True),
+    ]
+)
+
+orders = simulate_orders(n=1_000, faults={"null_customer_id": 7}, seed=1)
+report = check_schema(orders.frame, schema)
+
+print(report)
+```
+
+```text
+FAILED: 15 of 17 checks passed on 1,000 rows
+  table: columns present: missing coupon
+  customer_id: not null: 7 of 1,000 rows null
+    at rows 147, 337, 459, 500, 665 and 2 more
+```
+
+`report.passed` is the overall answer, and each entry in `report.failures` has
+the positions of every failing row, not only the ones printed.
+
+- **Types** are `integer`, `number`, `string`, `datetime` and `boolean`. They
+  are judged by the values and not by the pandas dtype, so an integer column
+  that pandas stored as floats because of one null is still an integer column.
+- **Nothing is converted.** The text `"12"` is not an integer. Parsing it would
+  hide the upstream change that turned it into text.
+- **A null is reported once**, as a null, and never as a wrong type as well.
+- **Undeclared columns** fail the check unless the schema sets
+  `allow_extra=True`. Column order is not checked.
+
 ## A table with known faults
 
 ```python
