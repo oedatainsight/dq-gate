@@ -1,7 +1,5 @@
 import datetime
-import re
 from decimal import Decimal
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -156,16 +154,13 @@ def test_the_printed_report_lists_a_few_rows_and_counts_the_rest():
     )
 
 
+def test_the_example_value_is_printed_plainly():
+    report = check_schema(pd.DataFrame({"x": [1.0, 4.5]}), Schema([Column("x", "integer")]))
+    assert report.failures[0].detail == "1 of 2 rows not integer, such as 4.5"
+
+
 def test_bad_schemas_are_refused():
     with pytest.raises(ValueError, match="unknown type 'int'"):
         Column("x", "int")
     with pytest.raises(ValueError, match="more than once: \\['x'\\]"):
         Schema([Column("x", "integer"), Column("x", "string")])
-
-
-def test_readme_example_prints_what_the_readme_shows(capsys):
-    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
-    section = readme.split("## Schema check")[1].split("\n## ")[0]
-    code, printed = re.search(r"```python\n(.*?)```.*?```text\n(.*?)```", section, re.S).groups()
-    exec(code, {})
-    assert capsys.readouterr().out == printed

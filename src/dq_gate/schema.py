@@ -17,7 +17,7 @@ from decimal import Decimal
 import numpy as np
 import pandas as pd
 
-from .report import CheckResult, Report
+from .report import Report, column_result, row_result, show
 
 TYPES = ("integer", "number", "string", "datetime", "boolean")
 """The types a column can be declared as."""
@@ -78,12 +78,12 @@ def check_schema(frame: pd.DataFrame, schema: Schema) -> Report:
     repeated = [name for name in dict.fromkeys(present) if present.count(name) > 1]
 
     results = [
-        _column_result("columns present", "missing", missing),
-        _column_result("column names unique", "repeated", repeated),
+        column_result("columns present", "missing", missing),
+        column_result("column names unique", "repeated", repeated),
     ]
     if not schema.allow_extra:
         extra = [name for name in dict.fromkeys(present) if name not in declared]
-        results.append(_column_result("no unexpected columns", "unexpected", extra))
+        results.append(column_result("no unexpected columns", "unexpected", extra))
 
     for column in schema.columns:
         if column.name in missing or column.name in repeated:
@@ -91,25 +91,14 @@ def check_schema(frame: pd.DataFrame, schema: Schema) -> Report:
         values = frame[column.name]
         null = values.isna().to_numpy(dtype=bool)
         if not column.nullable:
-            results.append(_row_result("not null", column.name, null, "null"))
+            results.append(row_result("not null", column.name, null, "null"))
         wrong = np.zeros(len(values), dtype=bool)
         wrong[~null] = _wrong_type(values[~null], column.type)
         detail = f"not {column.type}"
         if wrong.any():
-            detail += f", such as {values.iloc[int(np.argmax(wrong))]!r}"
-        results.append(_row_result(f"type is {column.type}", column.name, wrong, detail))
+            detail += f", such as {show(values.iloc[int(np.argmax(wrong))])}"
+        results.append(row_result(f"type is {column.type}", column.name, wrong, detail))
     return Report(results=tuple(results), n_rows=len(frame))
-
-
-def _column_result(check: str, problem: str, names: list) -> CheckResult:
-    detail = f"{problem} {', '.join(str(name) for name in names)}" if names else ""
-    return CheckResult(check=check, column=None, passed=not names, detail=detail)
-
-
-def _row_result(check: str, column: str, bad: np.ndarray, problem: str) -> CheckResult:
-    rows = tuple(np.flatnonzero(bad).tolist())
-    detail = f"{len(rows):,} of {len(bad):,} rows {problem}" if rows else ""
-    return CheckResult(check=check, column=column, passed=not rows, detail=detail, rows=rows)
 
 
 def _wrong_type(values: pd.Series, type_: str) -> np.ndarray:
