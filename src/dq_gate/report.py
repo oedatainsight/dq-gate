@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
+
 ROWS_SHOWN = 5
 """How many failing row positions the printed report lists per check."""
 
@@ -65,3 +67,23 @@ class Report:
                 more = len(result.rows) - ROWS_SHOWN
                 lines.append(f"    at rows {shown}" + (f" and {more:,} more" if more > 0 else ""))
         return "\n".join(lines)
+
+
+def column_result(check: str, problem: str, names: list) -> CheckResult:
+    """The result of a check on the table's columns; ``names`` are the bad ones."""
+    detail = f"{problem} {', '.join(str(name) for name in names)}" if names else ""
+    return CheckResult(check=check, column=None, passed=not names, detail=detail)
+
+
+def row_result(check: str, column: str, bad: np.ndarray, problem: str) -> CheckResult:
+    """The result of a check on every row; ``bad`` marks the rows that failed."""
+    rows = tuple(np.flatnonzero(bad).tolist())
+    detail = f"{len(rows):,} of {len(bad):,} rows {problem}" if rows else ""
+    return CheckResult(check=check, column=column, passed=not rows, detail=detail, rows=rows)
+
+
+def show(value: object) -> str:
+    """Write a value from a table for a report: ``4.5``, not ``np.float64(4.5)``."""
+    if isinstance(value, (np.number, np.bool_)):
+        value = value.item()
+    return repr(value)

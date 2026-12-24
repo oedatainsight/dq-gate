@@ -63,6 +63,35 @@ the positions of every failing row, not only the ones printed.
 - **Undeclared columns** fail the check unless the schema sets
   `allow_extra=True`. Column order is not checked.
 
+## Key check
+
+```python
+from dq_gate import check_key, simulate_orders
+
+faults = {"duplicate_order_id": 2, "null_customer_id": 3}
+orders = simulate_orders(n=1_000, faults=faults, seed=1)
+
+print(check_key(orders.frame, "order_id"))
+print(check_key(orders.frame, ["customer_id", "order_date"]))
+```
+
+```text
+FAILED: 3 of 4 checks passed on 1,000 rows
+  order_id: key unique: 4 of 1,000 rows share a key (2 repeated keys, such as order_id=338)
+    at rows 337, 665, 843, 890
+FAILED: 4 of 5 checks passed on 1,000 rows
+  customer_id: key not null: 3 of 1,000 rows null
+    at rows 147, 459, 500
+```
+
+- **Every row that shares a key is listed**, not only the later copies. The
+  table alone does not say which of them is right, so two duplicated orders
+  show up as four rows.
+- **A null in any key column** means the row has no key. It is reported as null
+  and never as a duplicate as well.
+- **A composite key** is a list of columns. Each may repeat on its own; only the
+  combination has to be unique.
+
 ## A table with known faults
 
 ```python

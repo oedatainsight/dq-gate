@@ -5,7 +5,7 @@ tests that run it on synthetic tables where the bad rows are known.
 
 - [x] Synthetic orders table with planted faults and a record of which rows hold them
 - [x] Schema check: missing and unexpected columns, types, nulls, and a readable report
-- [ ] Key check: duplicate and null keys, single-column and composite
+- [x] Key check: duplicate and null keys, single-column and composite
 - [ ] Value rules: ranges, allowed values, text patterns
 - [ ] Row rules across columns (amount equals quantity times unit price)
 - [ ] Severity and tolerance: warn or fail, and an allowed share of bad rows
