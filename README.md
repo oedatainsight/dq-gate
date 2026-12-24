@@ -92,6 +92,42 @@ FAILED: 4 of 5 checks passed on 1,000 rows
 - **A composite key** is a list of columns. Each may repeat on its own; only the
   combination has to be unique.
 
+## Value rules
+
+```python
+from dq_gate import InRange, Matches, OneOf, check_values, simulate_orders
+
+faults = {"negative_quantity": 6, "unknown_currency": 2}
+orders = simulate_orders(n=1_000, faults=faults, seed=1)
+
+rules = [
+    InRange("quantity", minimum=1),
+    InRange("order_date", maximum=orders.loaded_at),
+    OneOf("currency", ["EUR", "GBP", "USD"]),
+    Matches("currency", "[A-Z]{3}"),
+]
+print(check_values(orders.frame, rules))
+```
+
+```text
+FAILED: 4 of 6 checks passed on 1,000 rows
+  quantity: at least 1: 6 of 1,000 rows break the rule, such as -3
+    at rows 147, 459, 500, 665, 843 and 1 more
+  currency: one of EUR, GBP, USD: 2 of 1,000 rows break the rule, such as 'XXX'
+    at rows 337, 442
+```
+
+The unknown currency is `XXX`, which has the right shape and so passes the
+pattern. Only the list catches it.
+
+- **`InRange`** includes both ends, and either can be left out. It works on
+  anything that can be ordered, such as numbers and dates.
+- **`OneOf`** compares exactly, so `usd` is not `USD`.
+- **`Matches`** needs the whole text to match the pattern, not just part of it.
+- **A null breaks no rule.** The schema check says whether nulls are allowed.
+- **A value of the wrong kind breaks the rule**, such as text in a range of
+  numbers.
+
 ## A table with known faults
 
 ```python
