@@ -128,6 +128,42 @@ pattern. Only the list catches it.
 - **A value of the wrong kind breaks the rule**, such as text in a range of
   numbers.
 
+## Row rules
+
+```python
+from dq_gate import Compare, Product, check_rows, simulate_orders
+
+faults = {"amount_mismatch": 3, "negative_quantity": 2}
+orders = simulate_orders(n=1_000, faults=faults, seed=1)
+
+rules = [
+    Product("amount", ["quantity", "unit_price"]),
+    Compare("unit_price", "<=", "amount"),
+]
+print(check_rows(orders.frame, rules))
+```
+
+```text
+FAILED: 2 of 4 checks passed on 1,000 rows
+  amount: equals quantity * unit_price: 3 of 1,000 rows break the rule, such as amount=73.45, quantity=9, unit_price=8.05
+    at rows 459, 665, 890
+  unit_price: <= amount: 2 of 1,000 rows break the rule, such as unit_price=137.83, amount=-413.49
+    at rows 147, 500
+```
+
+An order with a negative quantity still multiplies out, so the first rule lets
+it through. The second catches it, because the amount is below the price of a
+single unit.
+
+- **`Product`** allows a difference of half a cent, so amounts rounded to two
+  decimals pass. Set `tolerance` for anything else.
+- **`Compare`** takes `<`, `<=`, `==`, `!=`, `>=` or `>`, and works on numbers,
+  dates and text.
+- **A null in any column the rule uses** means the row cannot be judged, so it
+  breaks no rule. The schema check says whether nulls are allowed.
+- **Values of the wrong kind break the rule**, such as text in a product or a
+  number that should come before a date.
+
 ## A table with known faults
 
 ```python
