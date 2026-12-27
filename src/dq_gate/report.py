@@ -17,10 +17,14 @@ class CheckResult:
     Attributes:
         check: what was checked, such as ``"not null"``.
         column: the column it ran on, or ``None`` for the table as a whole.
-        passed: whether the check passed.
+        passed: whether the check passed. One that found bad rows still passes
+            when their share of the table is within ``tolerance``.
         detail: what went wrong, or an empty string.
-        rows: positions of every failing row, counted from 0 as ``iloc`` does.
+        rows: positions of every bad row, counted from 0 as ``iloc`` does.
             Empty when the problem is with the table and not with its rows.
+        severity: ``"fail"``, or ``"warn"`` when not passing should be
+            reported without failing the table.
+        tolerance: the largest share of bad rows the check accepts.
     """
 
     check: str
@@ -28,6 +32,13 @@ class CheckResult:
     passed: bool
     detail: str = ""
     rows: tuple[int, ...] = ()
+    severity: str = "fail"
+    tolerance: float = 0.0
+
+    def __str__(self) -> str:
+        where = "table" if self.column is None else self.column
+        allowed = f" ({100 * self.tolerance:g}% allowed)" if self.tolerance else ""
+        return f"{where}: {self.check}: {self.detail}{allowed}"
 
 
 @dataclass(frozen=True)
@@ -44,24 +55,41 @@ class Report:
 
     @property
     def passed(self) -> bool:
-        """True when every check passed."""
+        """True when no check failed. Warnings do not count as failures."""
         return not self.failures
 
     @property
     def failures(self) -> tuple[CheckResult, ...]:
         """The checks that failed, in the order run."""
-        return tuple(result for result in self.results if not result.passed)
+        return self._not_passed("fail")
+
+    @property
+    def warnings(self) -> tuple[CheckResult, ...]:
+        """The checks that did not pass but only warn, in the order run."""
+        return self._not_passed("warn")
+
+    @property
+    def tolerated(self) -> tuple[CheckResult, ...]:
+        """The checks that passed although they found bad rows, in the order run."""
+        return tuple(result for result in self.results if result.passed and result.rows)
+
+    def _not_passed(self, severity: str) -> tuple[CheckResult, ...]:
+        return tuple(
+            result
+            for result in self.results
+            if not result.passed and result.severity == severity
+        )
 
     def __str__(self) -> str:
         total = len(self.results)
+        n_passed = sum(result.passed for result in self.results)
         verdict = "PASSED" if self.passed else "FAILED"
-        lines = [
-            f"{verdict}: {total - len(self.failures)} of {total} checks passed "
-            f"on {self.n_rows:,} rows"
-        ]
-        for result in self.failures:
-            where = "table" if result.column is None else result.column
-            lines.append(f"  {where}: {result.check}: {result.detail}")
+        lines = [f"{verdict}: {n_passed} of {total} checks passed on {self.n_rows:,} rows"]
+        found = [("", result) for result in self.failures]
+        found += [("warning: ", result) for result in self.warnings]
+        found += [("tolerated: ", result) for result in self.tolerated]
+        for label, result in found:
+            lines.append(f"  {label}{result}")
             if result.rows:
                 shown = ", ".join(str(row) for row in result.rows[:ROWS_SHOWN])
                 more = len(result.rows) - ROWS_SHOWN

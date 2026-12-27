@@ -164,6 +164,51 @@ single unit.
 - **Values of the wrong kind break the rule**, such as text in a product or a
   number that should come before a date.
 
+## Severity and tolerance
+
+```python
+from dq_gate import InRange, OneOf, Policy, apply_policies, check_values, simulate_orders
+
+faults = {"unknown_currency": 2, "future_order_date": 7}
+orders = simulate_orders(n=1_000, faults=faults, seed=1)
+
+rules = [
+    InRange("quantity", minimum=1),
+    InRange("order_date", maximum=orders.loaded_at),
+    OneOf("currency", ["EUR", "GBP", "USD"]),
+]
+policies = [
+    Policy("order_date", severity="warn"),
+    Policy("currency", tolerance=0.005),
+]
+print(apply_policies(check_values(orders.frame, rules), policies))
+```
+
+```text
+PASSED: 4 of 5 checks passed on 1,000 rows
+  warning: order_date: at most 2026-01-31 00:00:00: 7 of 1,000 rows break the rule, such as Timestamp('2026-02-15 02:52:10')
+    at rows 147, 337, 442, 459, 500 and 2 more
+  tolerated: currency: one of EUR, GBP, USD: 2 of 1,000 rows break the rule, such as 'XXX' (0.5% allowed)
+    at rows 665, 890
+```
+
+The checks say what is wrong, and a policy says how much it matters. Without
+policies two checks fail here. With them the table passes, and both problems are
+still in the report.
+
+- **`severity="warn"`** reports a problem without failing the table. It is
+  listed in `report.warnings` and not in `report.failures`.
+- **`tolerance`** is the share of the table's rows that may be bad. A share
+  exactly that large is accepted, and one row more fails the check. What was
+  accepted is listed in `report.tolerated`.
+- **A policy covers every check on its column**, or only the one named, as in
+  `Policy("customer_id", "not null", tolerance=0.01)`. The one that names a
+  check wins. `Policy(None, "no unexpected columns", severity="warn")` is for a
+  check on the table as a whole.
+- **A policy that matches no check is refused**, so a misspelled name does not
+  go unnoticed. If the table's columns are themselves wrong, some checks were
+  never run, and policies without a check are then left unused.
+
 ## A table with known faults
 
 ```python

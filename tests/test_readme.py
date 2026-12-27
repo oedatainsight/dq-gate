@@ -6,7 +6,10 @@ import pytest
 README = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("heading", ["Schema check", "Key check", "Value rules", "Row rules"])
+@pytest.mark.parametrize(
+    "heading",
+    ["Schema check", "Key check", "Value rules", "Row rules", "Severity and tolerance"],
+)
 def test_readme_example_prints_what_the_readme_shows(heading, capsys):
     section = README.split(f"## {heading}\n")[1].split("\n## ")[0]
     code, printed = re.search(r"```python\n(.*?)```.*?```text\n(.*?)```", section, re.S).groups()

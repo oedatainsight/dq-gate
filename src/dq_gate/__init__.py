@@ -1,6 +1,7 @@
 """Schema validation and data-quality checks for pipeline tables."""
 
 from .keys import check_key
+from .policy import SEVERITIES, Policy, apply_policies
 from .report import CheckResult, Report
 from .row_rules import COMPARISONS, Compare, Product, check_rows
 from .rules import InRange, Matches, OneOf, check_values
@@ -11,6 +12,7 @@ __all__ = [
     "COMPARISONS",
     "CURRENCIES",
     "FAULTS",
+    "SEVERITIES",
     "TYPES",
     "CheckResult",
     "Column",
@@ -18,10 +20,12 @@ __all__ = [
     "InRange",
     "Matches",
     "OneOf",
+    "Policy",
     "Product",
     "Report",
     "Schema",
     "SimulatedOrders",
+    "apply_policies",
     "check_key",
     "check_rows",
     "check_schema",
