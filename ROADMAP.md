@@ -8,7 +8,7 @@ tests that run it on synthetic tables where the bad rows are known.
 - [x] Key check: duplicate and null keys, single-column and composite
 - [x] Value rules: ranges, allowed values, text patterns
 - [x] Row rules across columns (amount equals quantity times unit price)
-- [ ] Severity and tolerance: warn or fail, and an allowed share of bad rows
+- [x] Severity and tolerance: warn or fail, and an allowed share of bad rows
 - [ ] Referential check: every foreign key exists in the parent table
 - [ ] Freshness and volume checks: newest record, row count against recent loads
 - [ ] Gate: split a table into rows that pass and quarantined rows with reasons
