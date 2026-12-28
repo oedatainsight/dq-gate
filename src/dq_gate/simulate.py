@@ -17,6 +17,7 @@ CURRENCIES = ("EUR", "GBP", "USD")
 
 FAULTS = (
     "null_customer_id",
+    "unknown_customer_id",
     "duplicate_order_id",
     "negative_quantity",
     "unknown_currency",
@@ -28,16 +29,18 @@ FAULTS = (
 
 @dataclass(frozen=True)
 class SimulatedOrders:
-    """An orders table and the truth about it.
+    """An orders table, the customers it refers to, and the truth about it.
 
     Attributes:
         frame: the table, one row per order.
+        customers: every customer there is, one per row.
         planted: for each fault requested, the sorted row positions that hold
             it. No row holds more than one fault.
         loaded_at: when the table was loaded. Clean orders are dated before it.
     """
 
     frame: pd.DataFrame
+    customers: pd.DataFrame
     planted: dict[str, np.ndarray]
     loaded_at: pd.Timestamp
 
@@ -89,8 +92,9 @@ def simulate_orders(
     loaded_at = pd.Timestamp(loaded_at)
 
     order_id = np.arange(1, n + 1)
+    n_customers = max(n // 4, 1)
     # Whole-number floats, because pandas has no plain integer column with nulls.
-    customer_id = rng.integers(1, max(n // 4, 1) + 1, size=n).astype(float)
+    customer_id = rng.integers(1, n_customers + 1, size=n).astype(float)
     age_in_seconds = rng.integers(1, 30 * 24 * 3600, size=n)
     quantity = rng.integers(1, 10, size=n)
     unit_price = rng.integers(100, 20_000, size=n) / 100
@@ -108,6 +112,7 @@ def simulate_orders(
         return planted.get(name, np.array([], dtype=int))
 
     customer_id[rows("null_customer_id")] = np.nan
+    customer_id[rows("unknown_customer_id")] += n_customers  # past the last customer
     order_id[rows("duplicate_order_id")] = order_id[donors]
     quantity[rows("negative_quantity")] *= -1
     currency[rows("unknown_currency")] = "XXX"
@@ -126,4 +131,7 @@ def simulate_orders(
             "amount": amount,
         }
     )
-    return SimulatedOrders(frame=frame, planted=planted, loaded_at=loaded_at)
+    customers = pd.DataFrame({"customer_id": np.arange(1, n_customers + 1)})
+    return SimulatedOrders(
+        frame=frame, customers=customers, planted=planted, loaded_at=loaded_at
+    )
