@@ -2,6 +2,7 @@
 
 from .keys import check_key
 from .policy import SEVERITIES, Policy, apply_policies
+from .references import check_reference
 from .report import CheckResult, Report
 from .row_rules import COMPARISONS, Compare, Product, check_rows
 from .rules import InRange, Matches, OneOf, check_values
@@ -27,6 +28,7 @@ __all__ = [
     "SimulatedOrders",
     "apply_policies",
     "check_key",
+    "check_reference",
     "check_rows",
     "check_schema",
     "check_values",

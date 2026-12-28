@@ -9,7 +9,7 @@ tests that run it on synthetic tables where the bad rows are known.
 - [x] Value rules: ranges, allowed values, text patterns
 - [x] Row rules across columns (amount equals quantity times unit price)
 - [x] Severity and tolerance: warn or fail, and an allowed share of bad rows
-- [ ] Referential check: every foreign key exists in the parent table
+- [x] Referential check: every foreign key exists in the parent table
 - [ ] Freshness and volume checks: newest record, row count against recent loads
 - [ ] Gate: split a table into rows that pass and quarantined rows with reasons
 - [ ] Contracts for bronze, silver and gold, each stricter than the last

@@ -10,6 +10,8 @@ def bad_rows(orders):
     frame = orders.frame
     masks = {
         "null_customer_id": frame["customer_id"].isna(),
+        "unknown_customer_id": frame["customer_id"].notna()
+        & ~frame["customer_id"].isin(orders.customers["customer_id"]),
         "duplicate_order_id": frame["order_id"].duplicated(keep=False),
         "negative_quantity": frame["quantity"] < 0,
         "unknown_currency": ~frame["currency"].isin(CURRENCIES),

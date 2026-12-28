@@ -92,6 +92,37 @@ FAILED: 4 of 5 checks passed on 1,000 rows
 - **A composite key** is a list of columns. Each may repeat on its own; only the
   combination has to be unique.
 
+## Referential check
+
+```python
+from dq_gate import check_reference, simulate_orders
+
+faults = {"unknown_customer_id": 4, "null_customer_id": 3}
+orders = simulate_orders(n=1_000, faults=faults, seed=1)
+
+print(check_reference(orders.frame, "customer_id", orders.customers, parent_name="customers"))
+```
+
+```text
+FAILED: 4 of 5 checks passed on 1,000 rows
+  customer_id: exists in customers: 4 of 1,000 rows have no match (4 unknown keys, such as customer_id=294.0)
+    at rows 459, 500, 665, 890
+```
+
+An inner join with the customers table would drop these orders without saying
+so.
+
+- **A null refers to nothing**, so the three orders without a customer are not
+  listed here. The schema check says whether nulls are allowed.
+- **Unknown keys are counted as well as rows**, which tells one missing customer
+  with many orders from many missing customers.
+- **A composite key** is a list of columns and has to match as a whole. Give
+  `parent_key` when the parent table uses other names, as in
+  `check_reference(staff, "manager_id", staff, "employee_id")`.
+- **Nothing is converted.** The number `7` matches `7.0`, but not the text `"7"`.
+- **The parent table is not checked for duplicates.** Use `check_key` on it for
+  that.
+
 ## Value rules
 
 ```python
@@ -221,12 +252,14 @@ print(orders.planted["null_customer_id"])  # the five row positions with no cust
 print(len(orders.clean_rows))              # 992
 ```
 
-`simulate_orders` makes an orders table and plants the faults you ask for, each
-in its own rows, so no row has two things wrong with it:
+`simulate_orders` makes an orders table, along with the customers it refers to,
+and plants the faults you ask for, each in its own rows, so no row has two
+things wrong with it:
 
 | Fault | What is wrong with the row |
 | --- | --- |
 | `null_customer_id` | The customer is missing |
+| `unknown_customer_id` | The customer is not in `orders.customers` |
 | `duplicate_order_id` | The order number belongs to another order |
 | `negative_quantity` | The quantity is below zero (the amount still matches it) |
 | `unknown_currency` | The currency is not one of `CURRENCIES` |
