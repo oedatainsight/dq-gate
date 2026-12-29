@@ -195,6 +195,33 @@ single unit.
 - **Values of the wrong kind break the rule**, such as text in a product or a
   number that should come before a date.
 
+## Freshness check
+
+```python
+from dq_gate import check_freshness, simulate_orders
+
+orders = simulate_orders(n=1_000, faults={"future_order_date": 3}, seed=1)
+
+print(check_freshness(orders.frame, "order_date", as_of="2026-02-03", max_age="1D"))
+```
+
+```text
+FAILED: 2 of 3 checks passed on 1,000 rows
+  order_date: newest at most 1 day old: newest is 2026-01-30 23:15:34, 3 days 00:44:26 before 2026-02-03 00:00:00 (3 later dates left out)
+```
+
+When a pipeline stops loading, every row already in the table is still correct.
+Only the age of the newest one gives it away.
+
+- **Dates after `as_of` are left out.** One order dated next month by mistake
+  would otherwise make the table look fresh until next month.
+- **`as_of` has to be given.** The current time is never used on its own, so
+  the same table and the same `as_of` always give the same answer.
+- **A table with no usable date is not fresh**, whether it is empty, all null or
+  holds its dates as text.
+- **Time zones are respected**, but a date with a time zone cannot be compared
+  with an `as_of` that has none, or the reverse.
+
 ## Severity and tolerance
 
 ```python
