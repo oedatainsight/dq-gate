@@ -222,6 +222,32 @@ Only the age of the newest one gives it away.
 - **Time zones are respected**, but a date with a time zone cannot be compared
   with an `as_of` that has none, or the reverse.
 
+## Volume check
+
+```python
+from dq_gate import check_volume, simulate_orders
+
+orders = simulate_orders(n=430, seed=1)
+
+print(check_volume(orders.frame, [1_012, 987, 1_004, 35, 995], max_change=0.2))
+```
+
+```text
+FAILED: 0 of 1 checks passed on 430 rows
+  table: row count within 20% of recent loads: 430 rows, 565 fewer than the usual 995 (median of 5 loads)
+```
+
+Every one of these 430 orders is clean, so no check on the rows would object.
+
+- **The usual count is the median** of the recent loads, so the odd load of 35
+  rows hardly moves it. The mean of the same five loads is about 807.
+- **`max_change`** is a share of the usual count and works in both directions,
+  because a file loaded twice is as wrong as half a file. A change exactly that
+  large is accepted.
+- **An empty load never passes**, unless recent loads are usually empty too.
+- **The history is yours to keep.** The check takes the counts as a list and
+  stores nothing.
+
 ## Severity and tolerance
 
 ```python
