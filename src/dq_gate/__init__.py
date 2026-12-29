@@ -1,5 +1,6 @@
 """Schema validation and data-quality checks for pipeline tables."""
 
+from .freshness import check_freshness
 from .keys import check_key
 from .policy import SEVERITIES, Policy, apply_policies
 from .references import check_reference
@@ -27,6 +28,7 @@ __all__ = [
     "Schema",
     "SimulatedOrders",
     "apply_policies",
+    "check_freshness",
     "check_key",
     "check_reference",
     "check_rows",

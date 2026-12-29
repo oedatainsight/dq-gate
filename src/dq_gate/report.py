@@ -37,7 +37,9 @@ class CheckResult:
 
     def __str__(self) -> str:
         where = "table" if self.column is None else self.column
-        allowed = f" ({100 * self.tolerance:g}% allowed)" if self.tolerance else ""
+        # Without bad rows there is no share to accept, so none is mentioned.
+        tolerant = self.tolerance and self.rows
+        allowed = f" ({100 * self.tolerance:g}% allowed)" if tolerant else ""
         return f"{where}: {self.check}: {self.detail}{allowed}"
 
 
