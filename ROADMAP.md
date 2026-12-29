@@ -11,7 +11,7 @@ tests that run it on synthetic tables where the bad rows are known.
 - [x] Severity and tolerance: warn or fail, and an allowed share of bad rows
 - [x] Referential check: every foreign key exists in the parent table
 - [x] Freshness check: the age of the newest record
-- [ ] Volume check: row count against recent loads
+- [x] Volume check: row count against recent loads
 - [ ] Gate: split a table into rows that pass and quarantined rows with reasons
 - [ ] Contracts for bronze, silver and gold, each stricter than the last
 - [ ] Reconciliation: totals and counts agree between silver and gold

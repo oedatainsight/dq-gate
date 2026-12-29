@@ -15,6 +15,7 @@ README = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8"
         "Value rules",
         "Row rules",
         "Freshness check",
+        "Volume check",
         "Severity and tolerance",
     ],
 )
