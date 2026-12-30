@@ -35,12 +35,17 @@ class CheckResult:
     severity: str = "fail"
     tolerance: float = 0.0
 
-    def __str__(self) -> str:
+    @property
+    def name(self) -> str:
+        """The column and the check, such as ``"customer_id: not null"``."""
         where = "table" if self.column is None else self.column
+        return f"{where}: {self.check}"
+
+    def __str__(self) -> str:
         # Without bad rows there is no share to accept, so none is mentioned.
         tolerant = self.tolerance and self.rows
         allowed = f" ({100 * self.tolerance:g}% allowed)" if tolerant else ""
-        return f"{where}: {self.check}: {self.detail}{allowed}"
+        return f"{self.name}: {self.detail}{allowed}"
 
 
 @dataclass(frozen=True)
