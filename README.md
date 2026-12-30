@@ -293,6 +293,51 @@ still in the report.
   go unnoticed. If the table's columns are themselves wrong, some checks were
   never run, and policies without a check are then left unused.
 
+## Gate
+
+```python
+from dq_gate import OneOf, Policy, apply_policies, check_key, check_values, simulate_orders, split_rows
+
+faults = {"duplicate_order_id": 2, "unknown_currency": 3}
+orders = simulate_orders(n=1_000, faults=faults, seed=1)
+
+key = check_key(orders.frame, "order_id")
+values = check_values(orders.frame, [OneOf("currency", ["EUR", "GBP", "USD"])])
+values = apply_policies(values, [Policy("currency", tolerance=0.01)])
+
+split = split_rows(orders.frame, [key, values])
+print(split)
+print(split.quarantined[["order_id", "currency", "quarantine_reasons"]])
+```
+
+```text
+993 of 1,000 rows accepted, 7 quarantined
+  order_id: key unique: 4
+  currency: one of EUR, GBP, USD: 3
+     order_id currency              quarantine_reasons
+147       148      XXX  currency: one of EUR, GBP, USD
+337       338      EUR            order_id: key unique
+459       460      XXX  currency: one of EUR, GBP, USD
+500       501      XXX  currency: one of EUR, GBP, USD
+665       844      GBP            order_id: key unique
+843       844      EUR            order_id: key unique
+890       338      USD            order_id: key unique
+```
+
+`split.accepted` holds the other rows, unchanged and ready for the next layer.
+
+- **Every row ends up in exactly one part**, in its old order and with its old
+  index. A row with several problems is quarantined once, with all its reasons.
+- **Tolerated rows are held back too.** A tolerance says that the table may go
+  on despite a few bad rows, not that those rows are good.
+- **Rows that only get a warning go through.**
+- **All rows that share a key are held back**, because nothing in the table says
+  which one is right.
+- **A failure that is not about rows holds back the whole table**, such as a
+  missing column or stale data. `split.blockers` lists those checks.
+- **The gate does not judge how many rows it holds back.** To stop a load with
+  too many of them, look at `passed` on the reports.
+
 ## A table with known faults
 
 ```python

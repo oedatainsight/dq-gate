@@ -1,6 +1,7 @@
 """Schema validation and data-quality checks for pipeline tables."""
 
 from .freshness import check_freshness
+from .gate import REASON_COLUMN, Split, split_rows
 from .keys import check_key
 from .policy import SEVERITIES, Policy, apply_policies
 from .references import check_reference
@@ -15,6 +16,7 @@ __all__ = [
     "COMPARISONS",
     "CURRENCIES",
     "FAULTS",
+    "REASON_COLUMN",
     "SEVERITIES",
     "TYPES",
     "CheckResult",
@@ -28,6 +30,7 @@ __all__ = [
     "Report",
     "Schema",
     "SimulatedOrders",
+    "Split",
     "apply_policies",
     "check_freshness",
     "check_key",
@@ -37,4 +40,5 @@ __all__ = [
     "check_values",
     "check_volume",
     "simulate_orders",
+    "split_rows",
 ]
