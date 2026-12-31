@@ -338,6 +338,86 @@ print(split.quarantined[["order_id", "currency", "quarantine_reasons"]])
 - **The gate does not judge how many rows it holds back.** To stop a load with
   too many of them, look at `passed` on the reports.
 
+## Contracts for each layer
+
+```python
+from dq_gate import (
+    Column, Contract, InRange, OneOf, Policy, Product, Reference, Schema,
+    check_contract, simulate_orders,
+)
+
+bronze = Contract(
+    "bronze",
+    Schema(
+        [
+            Column("order_id", "integer", nullable=True),
+            Column("customer_id", "integer", nullable=True),
+            Column("quantity", "integer", nullable=True),
+            Column("unit_price", "number", nullable=True),
+            Column("currency", "string", nullable=True),
+            Column("amount", "number", nullable=True),
+        ],
+        allow_extra=True,
+    ),
+)
+silver = bronze.tighten(
+    "silver",
+    columns=[Column("order_id", "integer"), Column("order_date", "datetime")],
+    keys=["order_id"],
+    values=[InRange("quantity", minimum=1), OneOf("currency", ["EUR", "GBP", "USD"])],
+    policies=[Policy("currency", "one of EUR, GBP, USD", tolerance=0.01)],
+)
+gold = silver.tighten(
+    "gold",
+    columns=[Column("customer_id", "integer")],
+    allow_extra=False,
+    references=[Reference("customer_id", "customers")],
+    rows=[Product("amount", ["quantity", "unit_price"])],
+    policies=[],
+)
+
+faults = {"unknown_currency": 2, "null_customer_id": 3, "amount_mismatch": 4}
+orders = simulate_orders(n=1_000, faults=faults, seed=1)
+
+for contract in [bronze, silver, gold]:
+    print(contract.name, check_contract(orders.frame, contract, {"customers": orders.customers}))
+```
+
+```text
+bronze PASSED: 8 of 8 checks passed on 1,000 rows
+silver PASSED: 15 of 15 checks passed on 1,000 rows
+  tolerated: currency: one of EUR, GBP, USD: 2 of 1,000 rows break the rule, such as 'XXX' (1% allowed)
+    at rows 665, 890
+gold FAILED: 18 of 21 checks passed on 1,000 rows
+  customer_id: not null: 3 of 1,000 rows null
+    at rows 147, 459, 500
+  currency: one of EUR, GBP, USD: 2 of 1,000 rows break the rule, such as 'XXX'
+    at rows 665, 890
+  amount: equals quantity * unit_price: 4 of 1,000 rows break the rule, such as amount=1088.24, quantity=7, unit_price=155.32
+    at rows 337, 442, 843, 894
+```
+
+A contract holds everything a table has to satisfy at one layer. Bronze only
+asks for the right types, silver for rows that make sense on their own, and
+gold for rows that also fit the customers table and add up. `split_rows` takes
+the report of a contract like any other.
+
+- **`tighten` can only ask for more.** It adds keys, references and rules to
+  those already there, and refuses a change that would accept what the earlier
+  contract fails. So a table that passes gold also passes silver and bronze.
+- **That covers policies too.** The one above names its check. A tolerance for
+  the whole `currency` column would be refused, because it would also loosen
+  the type check that bronze makes in full.
+- **`policies` replaces the earlier ones**, so gold's empty list makes every
+  check count. Left out, the earlier policies stay.
+- **A new column can only be added** when the earlier contract allows extra
+  columns, as bronze does here.
+- **A missing column is reported once**, however many rules use it.
+- **A table with other columns**, such as daily totals, needs a `Contract` of
+  its own.
+- **Freshness and volume are not part of a contract**, because they depend on
+  the time and on earlier loads. Run them beside it.
+
 ## A table with known faults
 
 ```python

@@ -13,7 +13,7 @@ tests that run it on synthetic tables where the bad rows are known.
 - [x] Freshness check: the age of the newest record
 - [x] Volume check: row count against recent loads
 - [x] Gate: split a table into rows that pass and quarantined rows with reasons
-- [ ] Contracts for bronze, silver and gold, each stricter than the last
+- [x] Contracts for bronze, silver and gold, each stricter than the last
 - [ ] Reconciliation: totals and counts agree between silver and gold
 - [ ] Report formats: text, Markdown and JSON
 - [ ] Contracts loaded from a JSON file, with errors that name the bad entry

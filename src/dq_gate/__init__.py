@@ -1,5 +1,6 @@
 """Schema validation and data-quality checks for pipeline tables."""
 
+from .contract import Contract, Reference, check_contract
 from .freshness import check_freshness
 from .gate import REASON_COLUMN, Split, split_rows
 from .keys import check_key
@@ -22,16 +23,19 @@ __all__ = [
     "CheckResult",
     "Column",
     "Compare",
+    "Contract",
     "InRange",
     "Matches",
     "OneOf",
     "Policy",
     "Product",
+    "Reference",
     "Report",
     "Schema",
     "SimulatedOrders",
     "Split",
     "apply_policies",
+    "check_contract",
     "check_freshness",
     "check_key",
     "check_reference",

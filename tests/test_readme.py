@@ -18,6 +18,7 @@ README = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8"
         "Volume check",
         "Severity and tolerance",
         "Gate",
+        "Contracts for each layer",
     ],
 )
 def test_readme_example_prints_what_the_readme_shows(heading, capsys):
