@@ -5,6 +5,7 @@ from .freshness import check_freshness
 from .gate import REASON_COLUMN, Split, split_rows
 from .keys import check_key
 from .policy import SEVERITIES, Policy, apply_policies
+from .reconciliation import check_reconciliation
 from .references import check_reference
 from .report import CheckResult, Report
 from .row_rules import COMPARISONS, Compare, Product, check_rows
@@ -38,6 +39,7 @@ __all__ = [
     "check_contract",
     "check_freshness",
     "check_key",
+    "check_reconciliation",
     "check_reference",
     "check_rows",
     "check_schema",
