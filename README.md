@@ -418,6 +418,49 @@ the report of a contract like any other.
 - **Freshness and volume are not part of a contract**, because they depend on
   the time and on earlier loads. Run them beside it.
 
+## Reconciliation
+
+```python
+from dq_gate import check_reconciliation, simulate_orders
+
+orders = simulate_orders(n=1_000, faults={"unknown_customer_id": 2}, seed=1)
+silver = orders.frame
+
+joined = silver.merge(orders.customers, on="customer_id")
+gold = joined.groupby("currency", as_index=False).agg(
+    revenue=("amount", "sum"), orders=("order_id", "size")
+)
+print(
+    check_reconciliation(
+        gold, silver, "currency", totals={"revenue": "amount"}, count="orders", source_name="silver"
+    )
+)
+```
+
+```text
+FAILED: 8 of 10 checks passed on 3 rows
+  revenue: equals sum of amount in silver: 2 of 3 rows differ, such as 161861.14 instead of 162115.74 at currency='GBP'
+    at rows 1, 2
+  orders: equals number of silver rows: 2 of 3 rows differ, such as 325 instead of 326 at currency='GBP'
+    at rows 1, 2
+```
+
+The join dropped two orders whose customer does not exist. Nothing in the gold
+table looks wrong, and the loss only shows when silver is added up again.
+
+- **Each group is compared**, not only the grand total. An amount booked under
+  the wrong currency leaves that total unchanged.
+- **A group missing from the summary fails the table**, since there is no row to
+  blame. A summary row with nothing behind it is reported as a row.
+- **Nulls in the grouping column are a group too.** pandas leaves them out of a
+  `groupby` unless told otherwise, and that loss is reported.
+- **Totals may differ by half a cent**, which `tolerance` changes. Counts have
+  to match exactly.
+- **Nulls among the amounts count for nothing**, as in SQL. Text or infinity
+  cannot be added, so it is reported and that total is not compared.
+- **Several grouping columns** are given as a list, such as
+  `["order_day", "currency"]`.
+
 ## A table with known faults
 
 ```python
