@@ -1,5 +1,11 @@
 # dq-gate
 
+[![tests](https://github.com/oedatainsight/dq-gate/actions/workflows/tests.yml/badge.svg)](https://github.com/oedatainsight/dq-gate/actions/workflows/tests.yml)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+![pandas](https://img.shields.io/badge/built%20on-pandas-150458)
+![Layers](https://img.shields.io/badge/contracts-bronze%20%C2%B7%20silver%20%C2%B7%20gold-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Schema validation and data-quality checks for bronze, silver and gold pipeline
 tables, written in pandas and tested on synthetic tables where the bad rows are
 known in advance.
@@ -10,8 +16,42 @@ nobody knows which rows are really bad. So this repo starts from a table with
 faults planted on purpose, and each check is tested on whether it finds exactly
 those rows.
 
+<p align="center">
+  <img src="docs/images/planted_versus_found.png" alt="Seven kinds of fault planted in a 10,000-row synthetic orders table. Each check finds every planted row and flags no clean row." width="92%">
+</p>
+
 The project is at an early stage. [ROADMAP.md](ROADMAP.md) lists what is done
 and what comes next.
+
+## How it fits a pipeline
+
+```mermaid
+flowchart LR
+    SRC["Source load"] --> B{"Bronze contract<br/>columns and types"}
+    B -- accepted --> S{"Silver contract<br/>+ keys, value rules"}
+    S -- accepted --> G{"Gold contract<br/>+ references, row rules"}
+    G -- accepted --> OUT["Reporting tables"]
+    B -. held back .-> Q["Quarantine<br/>each row with its reasons"]
+    S -. held back .-> Q
+    G -. held back .-> Q
+    S --- R["Reconciliation<br/>totals agree between layers"] --- G
+```
+
+Each layer's contract is the one before it, tightened. A row that breaks a
+rule is held back with the reason attached, and the rest of the table goes on.
+
+| The question | The check | Section |
+| --- | --- | --- |
+| Are the columns there, with the right types? | `check_schema` | [Schema check](#schema-check) |
+| Is each row one thing, once? | `check_key` | [Key check](#key-check) |
+| Does every foreign key point at something? | `check_reference` | [Referential check](#referential-check) |
+| Is each value allowed? | `check_values` | [Value rules](#value-rules) |
+| Do the columns of a row agree with each other? | `check_rows` | [Row rules](#row-rules) |
+| Is the data recent, and is there the usual amount? | `check_freshness`, `check_volume` | [Freshness check](#freshness-check), [Volume check](#volume-check) |
+| How much does a problem matter? | `Policy`, `apply_policies` | [Severity and tolerance](#severity-and-tolerance) |
+| Which rows go on? | `split_rows` | [Gate](#gate) |
+| What must hold at each layer? | `Contract`, `check_contract` | [Contracts for each layer](#contracts-for-each-layer) |
+| Did anything get lost between layers? | `check_reconciliation` | [Reconciliation](#reconciliation) |
 
 ## Install
 
